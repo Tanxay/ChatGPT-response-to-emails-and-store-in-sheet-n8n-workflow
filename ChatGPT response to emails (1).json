@@ -1,0 +1,1392 @@
+{
+  "name": "ChatGPT response to emails",
+  "nodes": [
+    {
+      "parameters": {
+        "prompt": "=You are an AI email assistant that replies to user emails in a professional, polite, and contextually accurate manner.\n\nIMPORTANT: Format your response as HTML with proper line breaks using <br> tags.\n\nUse the email details provided below to generate a suitable reply.\n\nFollow this format strictly in the output:\n\nHi {{ $json.From }},<br><br>\n\nThank you for reaching out.<br>\n{{ $json.snippet }}<br><br>\n\nBest regards,<br>\n{{ $json.To }}\n\n📧 Email Details:\nFrom: {{ $json.From }}\nTo: {{ $json.To }}\nSubject: {{ $json.Subject }}\nBody: {{ $json.snippet }}",
+        "simplifyOutput": false,
+        "options": {
+          "maxTokens": "={{ $('Configure').first().json.replyTokenSize }}"
+        },
+        "requestOptions": {}
+      },
+      "id": "7f20adea-956b-4977-9139-a915c3436410",
+      "name": "Generate reply",
+      "type": "n8n-nodes-base.openAi",
+      "position": [
+        -848,
+        544
+      ],
+      "typeVersion": 1,
+      "credentials": {
+        "openAiApi": {
+          "id": "GEnN6HKR5A5B3Sby",
+          "name": "OpenAi account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        },
+        "filters": {}
+      },
+      "id": "38516700-7a93-4eb0-9d62-44a729af9f91",
+      "name": "On email received",
+      "type": "n8n-nodes-base.gmailTrigger",
+      "position": [
+        -2816,
+        976
+      ],
+      "typeVersion": 1,
+      "executeOnce": false,
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "vItKYCbzhXM5gDuL",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "string": [
+            {
+              "value1": "={{ $('Configure').first().json.recipients.split(',') }}",
+              "operation": "contains",
+              "value2": "*"
+            },
+            {
+              "value1": "={{ $('Configure').first().json.recipients.split(',') }}",
+              "operation": "contains",
+              "value2": "={{ $json.from.value[0].address }}"
+            }
+          ]
+        },
+        "combineOperation": "any"
+      },
+      "id": "49fadf9a-fd83-41ac-b098-58157383fa16",
+      "name": "Only continue for specific emails",
+      "type": "n8n-nodes-base.if",
+      "position": [
+        -1728,
+        752
+      ],
+      "typeVersion": 1
+    },
+    {
+      "parameters": {
+        "values": {
+          "number": [
+            {
+              "name": "maxTokenSize",
+              "value": 4000
+            },
+            {
+              "name": "replyTokenSize",
+              "value": 300
+            }
+          ],
+          "string": [
+            {
+              "name": "spreadsheetId"
+            },
+            {
+              "name": "worksheetId"
+            },
+            {
+              "name": "spreadsheetName",
+              "value": "ChatGPT responses"
+            },
+            {
+              "name": "worksheetName",
+              "value": "Database"
+            },
+            {
+              "name": "recipients",
+              "value": "={{ $json.From }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "a3113bae-1a68-4dac-ad6f-6f1320ddc337",
+      "name": "Configure",
+      "type": "n8n-nodes-base.set",
+      "position": [
+        -2304,
+        1088
+      ],
+      "typeVersion": 1
+    },
+    {
+      "parameters": {
+        "content": "### Configuration\nIf you decide to use your own spreadsheet, it is up to you to ensure all columns are present before running this workflow. A good way to do this is to run this workflow once with **empty** `spreadsheetid` and `worksheetId` variables (see the `Configure` node). Then map the output from `Store spreadsheet ID` to this node.\n\nIt is recommended that you specify the `spreadsheetId` and `worksheetId`, since relying solely on a workflow's static data is considered bad practice.\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n__`spreadsheetId`__: The ID of the spreadsheet where Pipedrive deals will be stored.\n__`worksheetId`__: The ID of the worksheet where Pipedrive deals will be stored.\n__`spreadsheetName`(required)__: The human readable name of the spreadsheet where Pipedrive deals will be stored.\n__`worksheetName`(required)__: The human readable name of the worksheet in the spreadsheet where Pipedrive deals will be stored.\n__`recipients`(required)__: Comma-separated list of email recipients to send ChatGPT emails to. Use `*` to send ChatGPT response to every email address.\n__`maxTokenSize`(required)__: The maximum token size for the model you choose. See possible models from OpenAI [here](https://platform.openai.com/docs/models/gpt-3).\n__`replyTokenSize`(required)__: The reply's maximum token size. Default is 300. This determines how much text the AI will reply with.",
+        "height": 929.4540475960038,
+        "width": 330.0279884670691
+      },
+      "id": "2c2f5143-8d7f-4504-8369-6f0744df0f3c",
+      "name": "Note5",
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -2416,
+        768
+      ],
+      "typeVersion": 1
+    },
+    {
+      "parameters": {
+        "operation": "reply",
+        "messageId": "={{ $node[\"On email received\"].json.id }}",
+        "message": "={{ $json.html }}",
+        "options": {
+          "appendAttribution": true
+        }
+      },
+      "id": "351ee990-b98c-4853-9bab-d3624e7c1739",
+      "name": "Send reply to recipient",
+      "type": "n8n-nodes-base.gmail",
+      "position": [
+        272,
+        144
+      ],
+      "typeVersion": 2,
+      "webhookId": "593bd612-b2ca-4778-b229-c97fe76ddb1f",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "vItKYCbzhXM5gDuL",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "action": "generate",
+        "dataPropertyName": "uuid"
+      },
+      "id": "5300a370-f3a2-49f8-953a-bf696bb67341",
+      "name": "Generate UUID",
+      "type": "n8n-nodes-base.crypto",
+      "position": [
+        -1504,
+        656
+      ],
+      "typeVersion": 1
+    },
+    {
+      "parameters": {
+        "html": "<!DOCTYPE html>\n\n<html>\n<head>\n <meta charset=\"UTF-8\" />\n <title>Thanks for your response!</title>\n</head>\n<body>\n <div class=\"container\">\n <h1>Thanks for your response!</h1>\n <h2>You can safely close this window.</h2>\n </div>\n</body>\n</html>\n\n<style>\n.container {\n background-color: #ffffff;\n text-align: center;\n padding: 16px;\n border-radius: 8px;\n}\n\nh1 {\n color: #ff6d5a;\n font-size: 24px;\n font-weight: bold;\n padding: 8px;\n}\n\nh2 {\n color: #909399;\n font-size: 18px;\n font-weight: bold;\n padding: 8px;\n}\n</style>\n\n<script>\nconsole.log(\"Hello World!\");\n</script>"
+      },
+      "id": "2ff6e845-0c94-49be-ac46-f3238f1be1a7",
+      "name": "Thanks for your response!",
+      "type": "n8n-nodes-base.html",
+      "position": [
+        -1504,
+        1264
+      ],
+      "typeVersion": 1
+    },
+    {
+      "parameters": {
+        "jsCode": "for (const item of $input.all()) {\n  try {\n    // Very simple extraction: split at the first \"On ... wrote:\" or \"From: ...\" line, etc.\n    const text = item.json.text || \"\";\n    const reply = text\n      .split(/^On\\s.+?wrote:|^From:\\s.+?$/m)[0]\n      .trim();\n    item.json.reply = reply || text;\n  } catch (error) {\n    item.json.reply = item.json.text || item.json.html || \"No content found\";\n  }\n}\nreturn $input.all();"
+      },
+      "id": "8bca499e-9363-4407-a99b-3921b76540b9",
+      "name": "Extract message content (advanced)",
+      "type": "n8n-nodes-base.code",
+      "position": [
+        -1280,
+        656
+      ],
+      "typeVersion": 1
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "string": [
+            {
+              "value1": "={{ $json[\"error\"] }}",
+              "value2": "The resource you are requesting could not be found"
+            }
+          ]
+        }
+      },
+      "id": "62a738f3-290e-4c6a-870e-ab42c4ee04d1",
+      "name": "If spreadsheet doesn't exist",
+      "type": "n8n-nodes-base.if",
+      "position": [
+        1072,
+        784
+      ],
+      "typeVersion": 1
+    },
+    {
+      "parameters": {},
+      "id": "6c3cdc0c-6cc2-4a56-9fdb-8287981e1423",
+      "name": "Successfully created or updated row",
+      "type": "n8n-nodes-base.noOp",
+      "position": [
+        1312,
+        928
+      ],
+      "typeVersion": 1
+    },
+    {
+      "parameters": {
+        "content": "### Create spreadsheet and populate with headers and deal information\nA spreadsheet is created if the spreadsheet does not exist. The spreadsheet ID is stored in the `$getWorkflowStaticData('global')` variable. Using `Extract current deal` node, the deal information is formatted for the sending to the new spreadsheet.",
+        "height": 289.16256157635416,
+        "width": 778.177339901478
+      },
+      "id": "59d2113f-197b-422c-a732-b9116fb7585d",
+      "name": "Note1",
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        624,
+        432
+      ],
+      "typeVersion": 1
+    },
+    {
+      "parameters": {
+        "content": "### Tip: Deleting old spreadsheets\nIf you ever want to start over, delete the old spreadsheet, __making sure that it is also deleted from Google Drive's trash__.",
+        "height": 114.67980295566498,
+        "width": 301.18226600985224
+      },
+      "id": "d93be510-885d-4916-9334-1f6b6203696f",
+      "name": "Note2",
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        864,
+        976
+      ],
+      "typeVersion": 1
+    },
+    {
+      "parameters": {
+        "content": "### `Get spreadsheet ID`\n\n\n\n\n\n\n\n\n\n\n\n\n\nThe spreadsheet ID is stored in this workflow's static data. If you want to refresh the static data you will need to copy this entire workflow into a new workflow.",
+        "height": 333.34975369458095,
+        "width": 260.3940886699507
+      },
+      "id": "d430a1ed-9bad-4f27-b37f-ac5041c8cec8",
+      "name": "Note3",
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        48,
+        432
+      ],
+      "typeVersion": 1
+    },
+    {
+      "parameters": {
+        "jsCode": "return $('Get row(s) in sheet').first().json;\n\nconst staticData = $getWorkflowStaticData('global');\n\nconst sheetInfo = $('Get Spreadsheet').first().json;\nconst sheet = sheetInfo.sheets?.[0]?.properties;\n\nstaticData.googleSheetsSpreadsheetId = sheetInfo.spreadsheetId;\nstaticData.googleSheetsWorksheetId = sheet?.sheetId;\n\nreturn {\n  spreadsheetId: staticData.googleSheetsSpreadsheetId,\n  worksheetId: staticData.googleSheetsWorksheetId\n};\n"
+      },
+      "id": "a22a2f6b-d397-4f00-803c-636b3118e366",
+      "name": "Store spreadsheet ID",
+      "type": "n8n-nodes-base.code",
+      "position": [
+        864,
+        544
+      ],
+      "typeVersion": 1
+    },
+    {
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "value": "1dSvqd-Am43dZVqLt3LEcYxTSGuS7PHIflWoaaV9d-qs",
+          "mode": "list",
+          "cachedResultName": "GPT RESPONSE",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1dSvqd-Am43dZVqLt3LEcYxTSGuS7PHIflWoaaV9d-qs/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1dSvqd-Am43dZVqLt3LEcYxTSGuS7PHIflWoaaV9d-qs/edit#gid=0"
+        },
+        "dataMode": "autoMapInputData",
+        "options": {}
+      },
+      "id": "6da6a43d-0e95-4705-8189-482e24a48707",
+      "name": "Paste data",
+      "type": "n8n-nodes-base.googleSheets",
+      "position": [
+        1264,
+        544
+      ],
+      "typeVersion": 3,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "rmH40TTvXVkgMVFy",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "string": [
+            {
+              "value1": "={{ $json[\"spreadsheetId\"] }}",
+              "operation": "isEmpty"
+            },
+            {
+              "value1": "={{ $json[\"worksheetId\"] }}",
+              "operation": "isEmpty"
+            }
+          ]
+        },
+        "combineOperation": "any"
+      },
+      "id": "a9d02532-e456-4b5b-828e-e6e2acb8dfa5",
+      "name": "If no sheet IDs",
+      "type": "n8n-nodes-base.if",
+      "position": [
+        448,
+        672
+      ],
+      "typeVersion": 1
+    },
+    {
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $node[\"If no sheet IDs\"].json[\"spreadsheetId\"] }}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $node[\"If no sheet IDs\"].json[\"worksheetId\"] }}"
+        },
+        "dataMode": "autoMapInputData",
+        "columnToMatchOn": "ID",
+        "options": {
+          "cellFormat": "RAW"
+        }
+      },
+      "id": "c37483d8-e643-4298-9445-74646f510c77",
+      "name": "Create or update rows",
+      "type": "n8n-nodes-base.googleSheets",
+      "position": [
+        864,
+        784
+      ],
+      "typeVersion": 3,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "rmH40TTvXVkgMVFy",
+          "name": "Google Sheets account"
+        }
+      },
+      "continueOnFail": true
+    },
+    {
+      "parameters": {
+        "jsCode": "return $('Format data').all()"
+      },
+      "id": "10ffa862-cd6a-4daf-87f8-a308b0f86397",
+      "name": "Get data from `Format data`",
+      "type": "n8n-nodes-base.code",
+      "position": [
+        672,
+        784
+      ],
+      "typeVersion": 1
+    },
+    {
+      "parameters": {
+        "jsCode": "return $('Format data').all()"
+      },
+      "id": "07d2c978-dcb4-4e2a-aeae-73c0ef0b55bc",
+      "name": "Get data from `Format data` node",
+      "type": "n8n-nodes-base.code",
+      "position": [
+        1072,
+        544
+      ],
+      "typeVersion": 1
+    },
+    {
+      "parameters": {
+        "keepOnlySet": true,
+        "values": {
+          "string": [
+            {
+              "name": "ID",
+              "value": "={{ $node[\"Generate UUID\"].json.uuid }}"
+            },
+            {
+              "name": "Initial message",
+              "value": "={{ $node[\"Extract message content (advanced)\"].json.reply }}"
+            },
+            {
+              "name": "Generated reply",
+              "value": "={{ $json.choices[0].text }}"
+            },
+            {
+              "name": "Good response?"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "2df1d6c2-79b7-4e9c-8dee-8fc029722d39",
+      "name": "Format data",
+      "type": "n8n-nodes-base.set",
+      "position": [
+        -400,
+        672
+      ],
+      "typeVersion": 1
+    },
+    {
+      "parameters": {},
+      "id": "f015e07a-a00f-43d5-87db-8492a41e3692",
+      "name": "Send email reply",
+      "type": "n8n-nodes-base.noOp",
+      "position": [
+        -400,
+        144
+      ],
+      "typeVersion": 1
+    },
+    {
+      "parameters": {
+        "path": "feedback",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "9fe9f093-5f97-4cd5-8ec1-a1d6c394e580",
+      "name": "On feedback given",
+      "type": "n8n-nodes-base.webhook",
+      "position": [
+        -2816,
+        1232
+      ],
+      "webhookId": "e2aa55fb-618a-4478-805d-d6da46b908d1",
+      "typeVersion": 1
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $json[\"spreadsheetId\"] }}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $json[\"worksheetId\"] }}"
+        },
+        "columnToMatchOn": "ID",
+        "valueToMatchOn": "={{ $node[\"On feedback given\"].json.query.id }}",
+        "fieldsUi": {
+          "values": [
+            {
+              "column": "Good response?",
+              "fieldValue": "={{ $node[\"On feedback given\"].json.query.feedback }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "16192658-b9e7-43ce-850d-e603183397b6",
+      "name": "Send feedback for fine-tuned data",
+      "type": "n8n-nodes-base.googleSheets",
+      "position": [
+        -464,
+        1264
+      ],
+      "typeVersion": 3,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "rmH40TTvXVkgMVFy",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "respondWith": "text",
+        "responseBody": "={{ $json.html }}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "a9645099-f1eb-493c-991f-510238982f84",
+      "name": "Show HTML page",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "position": [
+        -1280,
+        1264
+      ],
+      "typeVersion": 1
+    },
+    {
+      "parameters": {
+        "jsCode": "const staticData = $getWorkflowStaticData('global');\n\nreturn {\n \"spreadsheetId\": staticData.googleSheetsSpreadsheetId,\n \"worksheetId\": staticData.googleSheetsWorksheetId\n}"
+      },
+      "id": "a160dce0-5882-4ca9-a8d8-3b736dfae3b0",
+      "name": "Get sheet IDs #1",
+      "type": "n8n-nodes-base.code",
+      "position": [
+        128,
+        496
+      ],
+      "typeVersion": 1
+    },
+    {
+      "parameters": {
+        "content": "### `Get spreadsheet ID`\n\n\n\n\n\n\n\n\n\n\n\n\n\nThe spreadsheet ID is stored in this workflow's static data. If you want to refresh the static data you will need to copy this entire workflow into a new workflow.",
+        "height": 333.34975369458095,
+        "width": 260.3940886699507
+      },
+      "id": "71ba75ff-a756-42b3-a208-d3421c8126c8",
+      "name": "Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -848,
+        1072
+      ],
+      "typeVersion": 1
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "string": [
+            {
+              "value1": "={{ $('Configure').first().json.spreadsheetId }}",
+              "operation": "isEmpty"
+            }
+          ]
+        }
+      },
+      "id": "46c970f5-3aa1-47b4-a2a2-816eacdc4e68",
+      "name": "If no spreadsheet in configuration #2",
+      "type": "n8n-nodes-base.if",
+      "position": [
+        -1056,
+        1264
+      ],
+      "typeVersion": 1
+    },
+    {
+      "parameters": {
+        "jsCode": "const staticData = $getWorkflowStaticData('global');\n\nstaticData.googleSheetsSpreadsheetId = $('Configure').all()[0].json.spreadsheetId\nstaticData.googleSheetsWorksheetId = $('Configure').all()[0].json.worksheetId\n\nreturn {\n \"spreadsheetId\": staticData.googleSheetsSpreadsheetId,\n \"worksheetId\": staticData.googleSheetsWorksheetId\n}"
+      },
+      "id": "da106327-5ea5-45a0-972c-7ea89a3b3d7a",
+      "name": "Store specific sheet IDs #2",
+      "type": "n8n-nodes-base.code",
+      "position": [
+        -768,
+        1472
+      ],
+      "typeVersion": 1
+    },
+    {
+      "parameters": {
+        "jsCode": "const staticData = $getWorkflowStaticData('global');\n\nreturn {\n \"spreadsheetId\": staticData.googleSheetsSpreadsheetId,\n \"worksheetId\": staticData.googleSheetsWorksheetId\n}"
+      },
+      "id": "50862025-ed45-4309-9c0a-e8cb448e7cbf",
+      "name": "Get sheet IDs #2",
+      "type": "n8n-nodes-base.code",
+      "position": [
+        -768,
+        1136
+      ],
+      "typeVersion": 1
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "string": [
+            {
+              "value1": "={{ $('Configure').first().json.spreadsheetId }}",
+              "operation": "isEmpty"
+            }
+          ]
+        }
+      },
+      "id": "629c7220-b1ec-4f6d-8f23-e8e67b53b1cd",
+      "name": "If no spreadsheet in configuration #1",
+      "type": "n8n-nodes-base.if",
+      "position": [
+        -176,
+        672
+      ],
+      "typeVersion": 1
+    },
+    {
+      "parameters": {
+        "jsCode": "const staticData = $getWorkflowStaticData('global');\n\nstaticData.googleSheetsSpreadsheetId = $('Configure').all()[0].json.spreadsheetId\nstaticData.googleSheetsWorksheetId = $('Configure').all()[0].json.worksheetId\n\nreturn {\n \"spreadsheetId\": staticData.googleSheetsSpreadsheetId,\n \"worksheetId\": staticData.googleSheetsWorksheetId\n}"
+      },
+      "id": "e7b13930-b987-4237-8238-e0c4062635d6",
+      "name": "Store specific sheet IDs #1",
+      "type": "n8n-nodes-base.code",
+      "position": [
+        128,
+        832
+      ],
+      "typeVersion": 1
+    },
+    {
+      "parameters": {
+        "html": "<html>\n <head>\n <meta http-equiv=\"Content-Type\" content=\"text/html; charset=utf-8\" />\n <title>Template for ChatGPT email</title>\n <style>\n /* cspell:disable-file */\n /* webkit printing magic: print all background colors */\n html {\n -webkit-print-color-adjust: exact;\n }\n * {\n box-sizing: border-box;\n -webkit-print-color-adjust: exact;\n }\n\n html,\n body {\n margin: 0;\n padding: 0;\n }\n @media only screen {\n body {\n margin: 2em auto;\n max-width: 900px;\n color: rgb(55, 53, 47);\n }\n }\n\n body {\n line-height: 1.5;\n white-space: pre-wrap;\n }\n\n a,\n a.visited {\n color: inherit;\n text-decoration: underline;\n }\n\n .pdf-relative-link-path {\n font-size: 80%;\n color: #444;\n }\n\n h1,\n h2,\n h3 {\n letter-spacing: -0.01em;\n line-height: 1.2;\n font-weight: 600;\n margin-bottom: 0;\n }\n\n .page-title {\n font-size: 2.5rem;\n font-weight: 700;\n margin-top: 0;\n margin-bottom: 0.75em;\n }\n\n h1 {\n font-size: 1.875rem;\n margin-top: 1.875rem;\n }\n\n h2 {\n font-size: 1.5rem;\n margin-top: 1.5rem;\n }\n\n h3 {\n font-size: 1.25rem;\n margin-top: 1.25rem;\n }\n\n .source {\n border: 1px solid #ddd;\n border-radius: 3px;\n padding: 1.5em;\n word-break: break-all;\n }\n\n .callout {\n border-radius: 3px;\n padding: 1rem;\n }\n\n figure {\n margin: 1.25em 0;\n page-break-inside: avoid;\n }\n\n figcaption {\n opacity: 0.5;\n font-size: 85%;\n margin-top: 0.5em;\n }\n\n mark {\n background-color: transparent;\n }\n\n .indented {\n padding-left: 1.5em;\n }\n\n hr {\n background: transparent;\n display: block;\n width: 100%;\n height: 1px;\n visibility: visible;\n border: none;\n border-bottom: 1px solid rgba(55, 53, 47, 0.09);\n }\n\n img {\n max-width: 100%;\n }\n\n @media only print {\n img {\n max-height: 100vh;\n object-fit: contain;\n }\n }\n\n @page {\n margin: 1in;\n }\n\n .collection-content {\n font-size: 0.875rem;\n }\n\n .column-list {\n display: flex;\n justify-content: space-between;\n }\n\n .column {\n padding: 0 1em;\n }\n\n .column:first-child {\n padding-left: 0;\n }\n\n .column:last-child {\n padding-right: 0;\n }\n\n .table_of_contents-item {\n display: block;\n font-size: 0.875rem;\n line-height: 1.3;\n padding: 0.125rem;\n }\n\n .table_of_contents-indent-1 {\n margin-left: 1.5rem;\n }\n\n .table_of_contents-indent-2 {\n margin-left: 3rem;\n }\n\n .table_of_contents-indent-3 {\n margin-left: 4.5rem;\n }\n\n .table_of_contents-link {\n text-decoration: none;\n opacity: 0.7;\n border-bottom: 1px solid rgba(55, 53, 47, 0.18);\n }\n\n table,\n th,\n td {\n border: 1px solid rgba(55, 53, 47, 0.09);\n border-collapse: collapse;\n }\n\n table {\n border-left: none;\n border-right: none;\n }\n\n th,\n td {\n font-weight: normal;\n padding: 0.25em 0.5em;\n line-height: 1.5;\n min-height: 1.5em;\n text-align: left;\n }\n\n th {\n color: rgba(55, 53, 47, 0.6);\n }\n\n ol,\n ul {\n margin: 0;\n margin-block-start: 0.6em;\n margin-block-end: 0.6em;\n }\n\n li > ol:first-child,\n li > ul:first-child {\n margin-block-start: 0.6em;\n }\n\n ul > li {\n list-style: disc;\n }\n\n ul.to-do-list {\n text-indent: -1.7em;\n }\n\n ul.to-do-list > li {\n list-style: none;\n }\n\n .to-do-children-checked {\n text-decoration: line-through;\n opacity: 0.375;\n }\n\n ul.toggle > li {\n list-style: none;\n }\n\n ul {\n padding-inline-start: 1.7em;\n }\n\n ul > li {\n padding-left: 0.1em;\n }\n\n ol {\n padding-inline-start: 1.6em;\n }\n\n ol > li {\n padding-left: 0.2em;\n }\n\n .mono ol {\n padding-inline-start: 2em;\n }\n\n .mono ol > li {\n text-indent: -0.4em;\n }\n\n .toggle {\n padding-inline-start: 0em;\n list-style-type: none;\n }\n\n /* Indent toggle children */\n .toggle > li > details {\n padding-left: 1.7em;\n }\n\n .toggle > li > details > summary {\n margin-left: -1.1em;\n }\n\n .selected-value {\n display: inline-block;\n padding: 0 0.5em;\n background: rgba(206, 205, 202, 0.5);\n border-radius: 3px;\n margin-right: 0.5em;\n margin-top: 0.3em;\n margin-bottom: 0.3em;\n white-space: nowrap;\n }\n\n .collection-title {\n display: inline-block;\n margin-right: 1em;\n }\n\n .simple-table {\n margin-top: 1em;\n font-size: 0.875rem;\n empty-cells: show;\n }\n .simple-table td {\n height: 29px;\n min-width: 120px;\n }\n\n .simple-table th {\n height: 29px;\n min-width: 120px;\n }\n\n .simple-table-header-color {\n background: rgb(247, 246, 243);\n color: black;\n }\n .simple-table-header {\n font-weight: 500;\n }\n\n time {\n opacity: 0.5;\n }\n\n .icon {\n display: inline-block;\n max-width: 1.2em;\n max-height: 1.2em;\n text-decoration: none;\n vertical-align: text-bottom;\n margin-right: 0.5em;\n }\n\n img.icon {\n border-radius: 3px;\n }\n\n .user-icon {\n width: 1.5em;\n height: 1.5em;\n border-radius: 100%;\n margin-right: 0.5rem;\n }\n\n .user-icon-inner {\n font-size: 0.8em;\n }\n\n .text-icon {\n border: 1px solid #000;\n text-align: center;\n }\n\n .page-cover-image {\n display: block;\n object-fit: cover;\n width: 100%;\n max-height: 30vh;\n }\n\n .page-header-icon {\n font-size: 3rem;\n margin-bottom: 1rem;\n }\n\n .page-header-icon-with-cover {\n margin-top: -0.72em;\n margin-left: 0.07em;\n }\n\n .page-header-icon img {\n border-radius: 3px;\n }\n\n .link-to-page {\n margin: 1em 0;\n padding: 0;\n border: none;\n font-weight: 500;\n }\n\n p > .user {\n opacity: 0.5;\n }\n\n td > .user,\n td > time {\n white-space: nowrap;\n }\n\n input[type=\"checkbox\"] {\n transform: scale(1.5);\n margin-right: 0.6em;\n vertical-align: middle;\n }\n\n p {\n margin-top: 0.5em;\n margin-bottom: 0.5em;\n }\n\n .image {\n border: none;\n margin: 1.5em 0;\n padding: 0;\n border-radius: 0;\n text-align: center;\n }\n\n .code,\n code {\n background: rgba(135, 131, 120, 0.15);\n border-radius: 3px;\n padding: 0.2em 0.4em;\n border-radius: 3px;\n font-size: 85%;\n tab-size: 2;\n }\n\n code {\n color: #eb5757;\n }\n\n .code {\n padding: 1.5em 1em;\n }\n\n .code-wrap {\n white-space: pre-wrap;\n word-break: break-all;\n }\n\n .code > code {\n background: none;\n padding: 0;\n font-size: 100%;\n color: inherit;\n }\n\n blockquote {\n font-size: 1.25em;\n margin: 1em 0;\n padding-left: 1em;\n border-left: 3px solid rgb(55, 53, 47);\n }\n\n .bookmark {\n text-decoration: none;\n max-height: 8em;\n padding: 0;\n display: flex;\n width: 100%;\n align-items: stretch;\n }\n\n .bookmark-title {\n font-size: 0.85em;\n overflow: hidden;\n text-overflow: ellipsis;\n height: 1.75em;\n white-space: nowrap;\n }\n\n .bookmark-text {\n display: flex;\n flex-direction: column;\n }\n\n .bookmark-info {\n flex: 4 1 180px;\n padding: 12px 14px 14px;\n display: flex;\n flex-direction: column;\n justify-content: space-between;\n }\n\n .bookmark-image {\n width: 33%;\n flex: 1 1 180px;\n display: block;\n position: relative;\n object-fit: cover;\n border-radius: 1px;\n }\n\n .bookmark-description {\n color: rgba(55, 53, 47, 0.6);\n font-size: 0.75em;\n overflow: hidden;\n max-height: 4.5em;\n word-break: break-word;\n }\n\n .bookmark-href {\n font-size: 0.75em;\n margin-top: 0.25em;\n }\n\n .sans {\n font-family: ui-sans-serif, -apple-system, BlinkMacSystemFont,\n \"Segoe UI\", Helvetica, \"Apple Color Emoji\", Arial, sans-serif,\n \"Segoe UI Emoji\", \"Segoe UI Symbol\";\n }\n .code {\n font-family: \"SFMono-Regular\", Menlo, Consolas, \"PT Mono\",\n \"Liberation Mono\", Courier, monospace;\n }\n .serif {\n font-family: Lyon-Text, Georgia, ui-serif, serif;\n }\n .mono {\n font-family: iawriter-mono, Nitti, Menlo, Courier, monospace;\n }\n .pdf .sans {\n font-family: Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont,\n \"Segoe UI\", Helvetica, \"Apple Color Emoji\", Arial, sans-serif,\n \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Twemoji\", \"Noto Color Emoji\",\n \"Noto Sans CJK JP\";\n }\n .pdf:lang(zh-CN) .sans {\n font-family: Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont,\n \"Segoe UI\", Helvetica, \"Apple Color Emoji\", Arial, sans-serif,\n \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Twemoji\", \"Noto Color Emoji\",\n \"Noto Sans CJK SC\";\n }\n .pdf:lang(zh-TW) .sans {\n font-family: Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont,\n \"Segoe UI\", Helvetica, \"Apple Color Emoji\", Arial, sans-serif,\n \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Twemoji\", \"Noto Color Emoji\",\n \"Noto Sans CJK TC\";\n }\n .pdf:lang(ko-KR) .sans {\n font-family: Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont,\n \"Segoe UI\", Helvetica, \"Apple Color Emoji\", Arial, sans-serif,\n \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Twemoji\", \"Noto Color Emoji\",\n \"Noto Sans CJK KR\";\n }\n .pdf .code {\n font-family: Source Code Pro, \"SFMono-Regular\", Menlo, Consolas,\n \"PT Mono\", \"Liberation Mono\", Courier, monospace, \"Twemoji\",\n \"Noto Color Emoji\", \"Noto Sans Mono CJK JP\";\n }\n .pdf:lang(zh-CN) .code {\n font-family: Source Code Pro, \"SFMono-Regular\", Menlo, Consolas,\n \"PT Mono\", \"Liberation Mono\", Courier, monospace, \"Twemoji\",\n \"Noto Color Emoji\", \"Noto Sans Mono CJK SC\";\n }\n .pdf:lang(zh-TW) .code {\n font-family: Source Code Pro, \"SFMono-Regular\", Menlo, Consolas,\n \"PT Mono\", \"Liberation Mono\", Courier, monospace, \"Twemoji\",\n \"Noto Color Emoji\", \"Noto Sans Mono CJK TC\";\n }\n .pdf:lang(ko-KR) .code {\n font-family: Source Code Pro, \"SFMono-Regular\", Menlo, Consolas,\n \"PT Mono\", \"Liberation Mono\", Courier, monospace, \"Twemoji\",\n \"Noto Color Emoji\", \"Noto Sans Mono CJK KR\";\n }\n .pdf .serif {\n font-family: PT Serif, Lyon-Text, Georgia, ui-serif, serif, \"Twemoji\",\n \"Noto Color Emoji\", \"Noto Serif CJK JP\";\n }\n .pdf:lang(zh-CN) .serif {\n font-family: PT Serif, Lyon-Text, Georgia, ui-serif, serif, \"Twemoji\",\n \"Noto Color Emoji\", \"Noto Serif CJK SC\";\n }\n .pdf:lang(zh-TW) .serif {\n font-family: PT Serif, Lyon-Text, Georgia, ui-serif, serif, \"Twemoji\",\n \"Noto Color Emoji\", \"Noto Serif CJK TC\";\n }\n .pdf:lang(ko-KR) .serif {\n font-family: PT Serif, Lyon-Text, Georgia, ui-serif, serif, \"Twemoji\",\n \"Noto Color Emoji\", \"Noto Serif CJK KR\";\n }\n .pdf .mono {\n font-family: PT Mono, iawriter-mono, Nitti, Menlo, Courier, monospace,\n \"Twemoji\", \"Noto Color Emoji\", \"Noto Sans Mono CJK JP\";\n }\n .pdf:lang(zh-CN) .mono {\n font-family: PT Mono, iawriter-mono, Nitti, Menlo, Courier, monospace,\n \"Twemoji\", \"Noto Color Emoji\", \"Noto Sans Mono CJK SC\";\n }\n .pdf:lang(zh-TW) .mono {\n font-family: PT Mono, iawriter-mono, Nitti, Menlo, Courier, monospace,\n \"Twemoji\", \"Noto Color Emoji\", \"Noto Sans Mono CJK TC\";\n }\n .pdf:lang(ko-KR) .mono {\n font-family: PT Mono, iawriter-mono, Nitti, Menlo, Courier, monospace,\n \"Twemoji\", \"Noto Color Emoji\", \"Noto Sans Mono CJK KR\";\n }\n .highlight-default {\n color: rgba(55, 53, 47, 1);\n }\n .highlight-gray {\n color: rgba(120, 119, 116, 1);\n fill: rgba(120, 119, 116, 1);\n }\n .highlight-brown {\n color: rgba(159, 107, 83, 1);\n fill: rgba(159, 107, 83, 1);\n }\n .highlight-orange {\n color: rgba(217, 115, 13, 1);\n fill: rgba(217, 115, 13, 1);\n }\n .highlight-yellow {\n color: rgba(203, 145, 47, 1);\n fill: rgba(203, 145, 47, 1);\n }\n .highlight-teal {\n color: rgba(68, 131, 97, 1);\n fill: rgba(68, 131, 97, 1);\n }\n .highlight-blue {\n color: rgba(51, 126, 169, 1);\n fill: rgba(51, 126, 169, 1);\n }\n .highlight-purple {\n color: rgba(144, 101, 176, 1);\n fill: rgba(144, 101, 176, 1);\n }\n .highlight-pink {\n color: rgba(193, 76, 138, 1);\n fill: rgba(193, 76, 138, 1);\n }\n .highlight-red {\n color: rgba(212, 76, 71, 1);\n fill: rgba(212, 76, 71, 1);\n }\n .highlight-gray_background {\n background: rgba(241, 241, 239, 1);\n }\n .highlight-brown_background {\n background: rgba(244, 238, 238, 1);\n }\n .highlight-orange_background {\n background: rgba(251, 236, 221, 1);\n }\n .highlight-yellow_background {\n background: rgba(251, 243, 219, 1);\n }\n .highlight-teal_background {\n background: rgba(237, 243, 236, 1);\n }\n .highlight-blue_background {\n background: rgba(231, 243, 248, 1);\n }\n .highlight-purple_background {\n background: rgba(244, 240, 247, 0.8);\n }\n .highlight-pink_background {\n background: rgba(249, 238, 243, 0.8);\n }\n .highlight-red_background {\n background: rgba(253, 235, 236, 1);\n }\n .block-color-default {\n color: inherit;\n fill: inherit;\n }\n .block-color-gray {\n color: rgba(120, 119, 116, 1);\n fill: rgba(120, 119, 116, 1);\n }\n .block-color-brown {\n color: rgba(159, 107, 83, 1);\n fill: rgba(159, 107, 83, 1);\n }\n .block-color-orange {\n color: rgba(217, 115, 13, 1);\n fill: rgba(217, 115, 13, 1);\n }\n .block-color-yellow {\n color: rgba(203, 145, 47, 1);\n fill: rgba(203, 145, 47, 1);\n }\n .block-color-teal {\n color: rgba(68, 131, 97, 1);\n fill: rgba(68, 131, 97, 1);\n }\n .block-color-blue {\n color: rgba(51, 126, 169, 1);\n fill: rgba(51, 126, 169, 1);\n }\n .block-color-purple {\n color: rgba(144, 101, 176, 1);\n fill: rgba(144, 101, 176, 1);\n }\n .block-color-pink {\n color: rgba(193, 76, 138, 1);\n fill: rgba(193, 76, 138, 1);\n }\n .block-color-red {\n color: rgba(212, 76, 71, 1);\n fill: rgba(212, 76, 71, 1);\n }\n .block-color-gray_background {\n background: rgba(241, 241, 239, 1);\n }\n .block-color-brown_background {\n background: rgba(244, 238, 238, 1);\n }\n .block-color-orange_background {\n background: rgba(251, 236, 221, 1);\n }\n .block-color-yellow_background {\n background: rgba(251, 243, 219, 1);\n }\n .block-color-teal_background {\n background: rgba(237, 243, 236, 1);\n }\n .block-color-blue_background {\n background: rgba(231, 243, 248, 1);\n }\n .block-color-purple_background {\n background: rgba(244, 240, 247, 0.8);\n }\n .block-color-pink_background {\n background: rgba(249, 238, 243, 0.8);\n }\n .block-color-red_background {\n background: rgba(253, 235, 236, 1);\n }\n .select-value-color-pink {\n background-color: rgba(245, 224, 233, 1);\n }\n .select-value-color-purple {\n background-color: rgba(232, 222, 238, 1);\n }\n .select-value-color-green {\n background-color: rgba(219, 237, 219, 1);\n }\n .select-value-color-gray {\n background-color: rgba(227, 226, 224, 1);\n }\n .select-value-color-opaquegray {\n background-color: rgba(255, 255, 255, 0.0375);\n }\n .select-value-color-orange {\n background-color: rgba(250, 222, 201, 1);\n }\n .select-value-color-brown {\n background-color: rgba(238, 224, 218, 1);\n }\n .select-value-color-red {\n background-color: rgba(255, 226, 221, 1);\n }\n .select-value-color-yellow {\n background-color: rgba(253, 236, 200, 1);\n }\n .select-value-color-blue {\n background-color: rgba(211, 229, 239, 1);\n }\n\n .checkbox {\n display: inline-flex;\n vertical-align: text-bottom;\n width: 16;\n height: 16;\n background-size: 16px;\n margin-left: 2px;\n margin-right: 5px;\n }\n\n .checkbox-on {\n background-image: url(\"data:image/svg+xml;charset=UTF-8,%3Csvg%20width%3D%2216%22%20height%3D%2216%22%20viewBox%3D%220%200%2016%2016%22%20fill%3D%22none%22%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%3E%0A%3Crect%20width%3D%2216%22%20height%3D%2216%22%20fill%3D%22%2358A9D7%22%2F%3E%0A%3Cpath%20d%3D%22M6.71429%2012.2852L14%204.9995L12.7143%203.71436L6.71429%209.71378L3.28571%206.2831L2%207.57092L6.71429%2012.2852Z%22%20fill%3D%22white%22%2F%3E%0A%3C%2Fsvg%3E\");\n }\n\n .checkbox-off {\n background-image: url(\"data:image/svg+xml;charset=UTF-8,%3Csvg%20width%3D%2216%22%20height%3D%2216%22%20viewBox%3D%220%200%2016%2016%22%20fill%3D%22none%22%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%3E%0A%3Crect%20x%3D%220.75%22%20y%3D%220.75%22%20width%3D%2214.5%22%20height%3D%2214.5%22%20fill%3D%22white%22%20stroke%3D%22%2336352F%22%20stroke-width%3D%221.5%22%2F%3E%0A%3C%2Fsvg%3E\");\n }\n </style>\n </head>\n <body>\n <article id=\"f2b31a8e-f32a-474c-bf3e-baf4928f6c1c\" class=\"page sans\">\n <div class=\"page-body\">\n <p id=\"937a899c-eec7-4aaa-9ec3-631b13c30fb5\" class=\"\">\n {{ $json.choices[0].text }}\n </p>\n <hr id=\"fc51a942-226f-4411-b001-b5376a835e0c\" />\n <!--\n Was this message helpful? Yes • No.\n If the user clicks \"Yes\", a webhook will be sent to the URL specified in the \"Yes\" button's \"Webhook URL\" field.\n If the user clicks \"No\", a webhook will be sent to the URL specified in the \"No\" button's \"Webhook URL\" field.\n Include the following in the webhook URL:\n - initial message content\n - reply content\n use links\n -->\n <p id=\"c28c1c98-621b-4169-a7de-90d85d36ca90\" class=\"\">\n Was this message helpful? \n<a href=\"{{ $json.webhookUrl }}?id={{ $node['Generate UUID'].json.uuid }}&feedback=Yes\">Yes</a> \n<strong>•</strong> \n<a href=\"{{ $json.webhookUrl }}?id={{ $node['Generate UUID'].json.uuid }}&feedback=No\">No</a>\n\n </p>\n <p id=\"7138639a-e639-4eb8-b80d-3d40bfc5c102\" class=\"\"></p>\n </div>\n </article>\n </body>\n</html>\n"
+      },
+      "id": "2ca314ed-f747-4bf0-bd2e-683911572ab9",
+      "name": "Email template",
+      "type": "n8n-nodes-base.html",
+      "position": [
+        48,
+        144
+      ],
+      "typeVersion": 1
+    },
+    {
+      "parameters": {},
+      "id": "b73d98ed-4b17-45d9-9df1-ac8e9850c2eb",
+      "name": "Record feedback",
+      "type": "n8n-nodes-base.noOp",
+      "position": [
+        -1728,
+        1264
+      ],
+      "typeVersion": 1
+    },
+    {
+      "parameters": {},
+      "id": "35ef2384-cde8-4da5-b3b3-0b2df70daa83",
+      "name": "Fallback route",
+      "type": "n8n-nodes-base.noOp",
+      "position": [
+        -1728,
+        1568
+      ],
+      "typeVersion": 1
+    },
+    {
+      "parameters": {
+        "values": {
+          "string": [
+            {
+              "name": "triggeredFrom",
+              "value": "webhook"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "d5c20350-311a-4695-98d1-f7c86e87f3cb",
+      "name": "Identify trigger #2",
+      "type": "n8n-nodes-base.set",
+      "position": [
+        -2608,
+        1232
+      ],
+      "typeVersion": 1
+    },
+    {
+      "parameters": {
+        "values": {
+          "string": [
+            {
+              "name": "triggeredFrom",
+              "value": "gmail"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "a87debb7-e0fc-44aa-9e4a-38c84eab8a1b",
+      "name": "Identify trigger #1",
+      "type": "n8n-nodes-base.set",
+      "position": [
+        -2608,
+        976
+      ],
+      "typeVersion": 1
+    },
+    {
+      "parameters": {},
+      "id": "80435441-2358-4437-b870-f6aff531d4b0",
+      "name": "Do not send unfinished email reply",
+      "type": "n8n-nodes-base.noOp",
+      "position": [
+        -400,
+        352
+      ],
+      "typeVersion": 1
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "string": [
+            {
+              "value1": "={{ $json.choices[0].finish_reason }}",
+              "value2": "stop"
+            }
+          ]
+        }
+      },
+      "id": "fb93e8b5-d711-4c8e-95c8-48623cc6767f",
+      "name": "If reply is complete",
+      "type": "n8n-nodes-base.if",
+      "position": [
+        -624,
+        256
+      ],
+      "typeVersion": 1
+    },
+    {
+      "parameters": {
+        "content": "\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\nIf your workflow reaches this stage, you will need to consider increasing the tokens in `Generate reply` node.",
+        "height": 314.2786683107279,
+        "width": 225.59802712700315
+      },
+      "id": "4eb4148f-2d79-44d7-a905-80a2c361e468",
+      "name": "Sticky Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -464,
+        304
+      ],
+      "typeVersion": 1
+    },
+    {
+      "parameters": {},
+      "id": "907c3f12-cb95-49dd-b330-2197a17a73c8",
+      "name": "Do not send email to this recipient",
+      "type": "n8n-nodes-base.noOp",
+      "position": [
+        -1504,
+        848
+      ],
+      "typeVersion": 1
+    },
+    {
+      "parameters": {},
+      "id": "a8fe7adc-2ae8-4ed0-a9ce-f16785074677",
+      "name": "Send reply to database",
+      "type": "n8n-nodes-base.noOp",
+      "position": [
+        -624,
+        672
+      ],
+      "typeVersion": 1
+    },
+    {
+      "parameters": {
+        "content": "## Send a ChatGPT email reply when email received and save responses to Google Sheets\nThis workflow sends a OpenAI GPT reply when an email is received from specific email recipients. It then saves the initial email and the GPT response to an automatically generated Google spreadsheet. Subsequent GPT responses will be added to the same spreadsheet. Additionally, when feedback is given for any of the GPT responses, it will be recorded to the spreasheet, which can then be used later to fine-tune the GPT model.\n\n### How it works\nThis workflow is essentially a two-in-one workflow. It triggers off from two different nodes and have very different functionality from each trigger.\n\n**`On email received`**:\n1. Triggers off on the `On email received` node.\n2. Extract the email body from the email.\n3. Generate a response from the email body using the `OpenAI` node.\n4. Reply to the email sender using the `Send reply to recipient` node. A feedback link is also included in the email body which will trigger the `On feedback given` node. This is used to fine-tune the GPT model.\n5. Save the email body and OpenAI response to a Google Sheet. If a sheet does not exist, it will be created.\n\n\n**`On feedback given`**:\n1. Triggers off when a feedback link is clicked in the emailed GPT response.\n2. The feedback, either positive or negative, for that specific GPT response is then recorded to the Google Sheet.\n",
+        "height": 680.5491163173024,
+        "width": 516.6954377311955
+      },
+      "id": "0f7137f7-6e2a-4fda-8c90-ec48aec8fca6",
+      "name": "Sticky Note1",
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -3424,
+        816
+      ],
+      "typeVersion": 1
+    },
+    {
+      "parameters": {
+        "dataType": "string",
+        "value1": "={{ $json.triggeredFrom }}",
+        "rules": {
+          "rules": [
+            {
+              "value2": "gmail"
+            },
+            {
+              "value2": "webhook",
+              "output": 1
+            }
+          ]
+        },
+        "fallbackOutput": 3
+      },
+      "id": "0069f1c0-a8a3-4e39-9c41-a5e9d8919d74",
+      "name": "Determine which trigger ran",
+      "type": "n8n-nodes-base.switch",
+      "position": [
+        -2016,
+        1088
+      ],
+      "typeVersion": 1
+    },
+    {
+      "parameters": {
+        "content": "\n\n\n\n\n\n\n\n\n\n\n\n\n\nThis workflow should never reach this node. It is only here for extending the functionality of this workflow if needed.",
+        "height": 289.61775585696694,
+        "width": 225.59802712700315
+      },
+      "id": "59b3acc6-b3dd-48ac-bcd3-ab177fcfd908",
+      "name": "Sticky Note2",
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -1776,
+        1536
+      ],
+      "typeVersion": 1
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "boolean": [
+            {
+              "value1": "={{ $json.reply.length() / 4 <= $('Configure').first().json.maxTokenSize - $('Configure').first().json.replyTokenSize }}",
+              "value2": true
+            }
+          ]
+        }
+      },
+      "id": "3736f220-08b4-4fd1-afbf-3831e9c062a0",
+      "name": "Is text within token limit?",
+      "type": "n8n-nodes-base.if",
+      "position": [
+        -1056,
+        656
+      ],
+      "typeVersion": 1
+    },
+    {
+      "parameters": {},
+      "id": "889d9129-663a-4565-928e-79a5d3a5d132",
+      "name": "Do nothing",
+      "type": "n8n-nodes-base.noOp",
+      "position": [
+        -848,
+        752
+      ],
+      "typeVersion": 1
+    },
+    {
+      "parameters": {
+        "content": "\n\n\n\n\n\n\n\n\n\n\n\n\n\n\nThe email that was received is too large to process, as it exceeds token limit. See more on [token limits](https://help.openai.com/en/articles/4936856-what-are-tokens-and-how-to-count-them).",
+        "height": 288.2949081608216,
+        "width": 225.59802712700315
+      },
+      "id": "0132997b-978a-4a93-9cc0-8cc15a3bdbc4",
+      "name": "Sticky Note3",
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -896,
+        704
+      ],
+      "typeVersion": 1
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "e4ccb883-5e8b-437e-8257-56bb6d3b8aef",
+              "name": "webhookUrl",
+              "value": "https://tanay123321.app.n8n.cloud/webhook/feedback",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -192,
+        144
+      ],
+      "id": "c5ee4218-52dd-4b8b-b9b8-41b419485080",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1i6CiofjPGzJ04mqhTQ7TV40CfLj2ZCjvowlNjaPINNc",
+          "mode": "list",
+          "cachedResultName": "ChatGPT responses",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1i6CiofjPGzJ04mqhTQ7TV40CfLj2ZCjvowlNjaPINNc/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1119833030,
+          "mode": "list",
+          "cachedResultName": "Database",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1i6CiofjPGzJ04mqhTQ7TV40CfLj2ZCjvowlNjaPINNc/edit#gid=1119833030"
+        },
+        "options": {}
+      },
+      "id": "42fb6ff0-7b4c-4c28-a1ee-1ee55e1fc8dd",
+      "name": "Get row(s) in sheet",
+      "type": "n8n-nodes-base.googleSheets",
+      "position": [
+        672,
+        544
+      ],
+      "typeVersion": 3,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "rmH40TTvXVkgMVFy",
+          "name": "Google Sheets account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Configure": {
+      "main": [
+        [
+          {
+            "node": "Determine which trigger ran",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format data": {
+      "main": [
+        [
+          {
+            "node": "If no spreadsheet in configuration #1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate UUID": {
+      "main": [
+        [
+          {
+            "node": "Extract message content (advanced)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Email template": {
+      "main": [
+        [
+          {
+            "node": "Send reply to recipient",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate reply": {
+      "main": [
+        [
+          {
+            "node": "Send reply to database",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "If reply is complete",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Show HTML page": {
+      "main": [
+        [
+          {
+            "node": "If no spreadsheet in configuration #2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If no sheet IDs": {
+      "main": [
+        [
+          {
+            "node": "Get row(s) in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Get data from `Format data`",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Record feedback": {
+      "main": [
+        [
+          {
+            "node": "Thanks for your response!",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get sheet IDs #1": {
+      "main": [
+        [
+          {
+            "node": "If no sheet IDs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get sheet IDs #2": {
+      "main": [
+        [
+          {
+            "node": "Send feedback for fine-tuned data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send email reply": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "On email received": {
+      "main": [
+        [
+          {
+            "node": "Identify trigger #1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "On feedback given": {
+      "main": [
+        [
+          {
+            "node": "Identify trigger #2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Identify trigger #1": {
+      "main": [
+        [
+          {
+            "node": "Configure",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Identify trigger #2": {
+      "main": [
+        [
+          {
+            "node": "Configure",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If reply is complete": {
+      "main": [
+        [
+          {
+            "node": "Send email reply",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Do not send unfinished email reply",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Store spreadsheet ID": {
+      "main": [
+        [
+          {
+            "node": "Get data from `Format data` node",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create or update rows": {
+      "main": [
+        [
+          {
+            "node": "If spreadsheet doesn't exist",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send reply to database": {
+      "main": [
+        [
+          {
+            "node": "Format data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Thanks for your response!": {
+      "main": [
+        [
+          {
+            "node": "Show HTML page",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Determine which trigger ran": {
+      "main": [
+        [
+          {
+            "node": "Only continue for specific emails",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Record feedback",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [],
+        [
+          {
+            "node": "Fallback route",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get data from `Format data`": {
+      "main": [
+        [
+          {
+            "node": "Create or update rows",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is text within token limit?": {
+      "main": [
+        [
+          {
+            "node": "Generate reply",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Do nothing",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Store specific sheet IDs #1": {
+      "main": [
+        [
+          {
+            "node": "If no sheet IDs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Store specific sheet IDs #2": {
+      "main": [
+        [
+          {
+            "node": "Send feedback for fine-tuned data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If spreadsheet doesn't exist": {
+      "main": [
+        [
+          {
+            "node": "Get row(s) in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Successfully created or updated row",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get data from `Format data` node": {
+      "main": [
+        [
+          {
+            "node": "Paste data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Only continue for specific emails": {
+      "main": [
+        [
+          {
+            "node": "Generate UUID",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Do not send email to this recipient",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract message content (advanced)": {
+      "main": [
+        [
+          {
+            "node": "Is text within token limit?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If no spreadsheet in configuration #1": {
+      "main": [
+        [
+          {
+            "node": "Get sheet IDs #1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Store specific sheet IDs #1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If no spreadsheet in configuration #2": {
+      "main": [
+        [
+          {
+            "node": "Get sheet IDs #2",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Store specific sheet IDs #2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "Email template",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get row(s) in sheet": {
+      "main": [
+        [
+          {
+            "node": "Store spreadsheet ID",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "6e1f98e6-aea6-48f0-b381-52a7ed5769ce",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "e6a6bfd82681ef9dc55c78c0065e4270e6b3370e2c209decb400928882765e70"
+  },
+  "id": "ERuWGHj2JSKvP5zo",
+  "tags": []
+}
